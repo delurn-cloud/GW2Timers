@@ -1,0 +1,32 @@
+# Visual Studio workspace data
+.vs/
+
+# User-specific Visual Studio / IDE files
+*.user
+*.pubxml.user
+*.suo
+*.futdcache
+
+# Build output
+bin/
+obj/
+
+# Publish output and executables
+*.exe
+*.dll
+*.msi
+*.zip
+*.nupkg
+
+# Installer scripts and installer output (not part of this repository)
+*.iss
+
+# Local logs and editor/backup droppings
+*.log
+*.tmp
+*.bak
+*~
+
+# Note: dated source backups (e.g. GW2Timers-backup-<timestamp>\) and any throwaway
+# verification/capture harnesses are kept OUTSIDE this repository, next to it on
+# disk. Nothing local-only should ever be placed inside this folder.

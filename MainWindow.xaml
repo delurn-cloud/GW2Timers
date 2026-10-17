@@ -1,0 +1,393 @@
+<Window x:Class="GW2Timers.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="GW2 Timers"
+        Width="863"
+        Height="62"
+        MinWidth="863"
+        MinHeight="62"
+        MaxWidth="863"
+        MaxHeight="62"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowActivated="False"
+        ShowInTaskbar="True"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        SnapsToDevicePixels="True">
+
+    <!--
+        LIVE TIMER STRIP. Five independent timers, one fixed slot each.
+        No automatic switching: every button is both its own display and its own
+        action control.
+
+        Sizing contract (every width below is fixed and was derived from real WPF
+        text measurement at FontSize 13, worst case = Bold):
+          label column  : * , sized so the widest label always fits
+          gap           : 10
+          value column  : 58 (fixed) - widest value is "EXPIRED" at 52.80
+          button chrome : 1 border + 11 padding each side = 24
+        Because the value column is a FIXED width and every button has an explicit
+        Width/Height, no timer value can resize the strip or move a neighbour.
+
+        This file is presentation only. Timer state and alert decisions live in
+        Timers\StripPresenter.cs; the countdown/Jade arithmetic is in GW2TimerCore.
+
+        Jade labels are "Jade Off" / "Jade Def" (widest 52.93); those two buttons are
+        160 / 162 wide, leaving ~19 px of label slack each.
+    -->
+
+    <Window.Resources>
+
+        <!-- Palette carried over from GW2BuffTimers / GW2JadeProtocolTimer / GW2RTTFTimer -->
+        <SolidColorBrush x:Key="Brush.Surface" Color="#10141B"/>
+        <SolidColorBrush x:Key="Brush.Text" Color="#F4F7FB"/>
+        <SolidColorBrush x:Key="Brush.Muted" Color="#C9D2DE"/>
+        <SolidColorBrush x:Key="Brush.Track" Color="#3A4452"/>
+
+        <!-- Timer button surfaces -->
+        <SolidColorBrush x:Key="Brush.Idle" Color="#202A36"/>
+        <SolidColorBrush x:Key="Brush.Running" Color="#14243A"/>
+        <SolidColorBrush x:Key="Brush.ExpiredSurface" Color="#241F16"/>
+        <SolidColorBrush x:Key="Brush.RttfReadySurface" Color="#16241C"/>
+
+        <!-- Alert accents -->
+        <SolidColorBrush x:Key="Brush.Alert" Color="#FFE27A"/>
+        <SolidColorBrush x:Key="Brush.AlertBright" Color="#FFF6C2"/>
+        <SolidColorBrush x:Key="Brush.RttfReady" Color="#7FD6A0"/>
+        <SolidColorBrush x:Key="Brush.RttfReadyBright" Color="#B6F0CC"/>
+
+        <ContextMenu x:Key="GripMenu">
+            <MenuItem Header="Developer preview - static samples, live timers keep running" IsEnabled="False"/>
+            <Separator/>
+            <MenuItem Header="1 - Normal"
+                      Tag="Normal"
+                      IsCheckable="True"
+                      Click="PreviewMenuItem_Click"/>
+            <MenuItem Header="2 - Near completion"
+                      Tag="NearCompletion"
+                      IsCheckable="True"
+                      Click="PreviewMenuItem_Click"/>
+            <MenuItem Header="3 - Completed"
+                      Tag="Completed"
+                      IsCheckable="True"
+                      Click="PreviewMenuItem_Click"/>
+            <MenuItem Header="4 - Long Jade durations"
+                      Tag="LongJade"
+                      IsCheckable="True"
+                      Click="PreviewMenuItem_Click"/>
+            <Separator/>
+            <MenuItem Header="Return to live timers"
+                      Tag="Live"
+                      Click="PreviewMenuItem_Click"/>
+            <Separator/>
+            <MenuItem Header="Minimize" Click="MinimizeButton_Click"/>
+            <MenuItem Header="Quit" Click="QuitButton_Click"/>
+        </ContextMenu>
+
+        <Style x:Key="StripButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Brush.Idle}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Muted}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="StripButtonChrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="StripButtonChrome" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="StripButtonChrome" Property="BorderBrush"
+                                        Value="{StaticResource Brush.Text}"/>
+                                <Setter TargetName="StripButtonChrome" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <Border x:Name="RootBorder"
+            Margin="8"
+            Padding="8,6"
+            CornerRadius="10"
+            Background="{StaticResource Brush.Surface}"
+            BorderBrush="{StaticResource Brush.Muted}"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="10" ShadowDepth="1" Opacity="0.35"/>
+        </Border.Effect>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+            <!-- ============================ DRAG GRIP ============================ -->
+            <Border x:Name="DragGrip"
+                    Width="18"
+                    Height="34"
+                    Margin="0,0,6,0"
+                    Background="{StaticResource Brush.Track}"
+                    CornerRadius="4"
+                    Cursor="SizeAll"
+                    ToolTip="Drag to move the strip. Right-click for developer preview and window controls."
+                    ContextMenu="{StaticResource GripMenu}"
+                    MouseLeftButtonDown="DragGrip_MouseLeftButtonDown">
+                <StackPanel VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Border Height="2" Width="10" Margin="0,0,0,3"
+                            Background="{StaticResource Brush.Muted}" SnapsToDevicePixels="True"/>
+                    <Border Height="2" Width="10" Margin="0,0,0,3"
+                            Background="{StaticResource Brush.Muted}" SnapsToDevicePixels="True"/>
+                    <Border Height="2" Width="10"
+                            Background="{StaticResource Brush.Muted}" SnapsToDevicePixels="True"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ============================== FOOD ============================== -->
+            <Grid Width="134" Margin="0,0,5,0" Height="34">
+                <Button x:Name="FoodButton"
+                        Click="FoodButton_Click"
+                        Style="{StaticResource StripButtonStyle}"
+                        Width="134" Height="34"
+                        Background="{StaticResource Brush.Running}"
+                        ToolTip="Food - click to start or restart the 30:00 timer.">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="11,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="58"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="FoodLabel" Grid.Column="0"
+                                       Text="Food"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FoodValue" Grid.Column="2"
+                                       Text="24:18"
+                                       TextAlignment="Right"
+                                       Foreground="{StaticResource Brush.Muted}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border x:Name="FoodUnderline" Grid.Row="1" Height="2"
+                                Background="Transparent" SnapsToDevicePixels="True"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="FoodPulse" IsHitTestVisible="False"
+                        BorderThickness="2" CornerRadius="5"
+                        BorderBrush="Transparent" Opacity="0" SnapsToDevicePixels="True"/>
+            </Grid>
+
+            <!-- ============================ UTILITY ============================= -->
+            <Grid Width="141" Margin="0,0,5,0" Height="34">
+                <Button x:Name="UtilityButton"
+                        Click="UtilityButton_Click"
+                        Style="{StaticResource StripButtonStyle}"
+                        Width="141" Height="34"
+                        Background="{StaticResource Brush.Running}"
+                        ToolTip="Utility - click to start or restart the 30:00 timer.">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="11,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="58"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="UtilityLabel" Grid.Column="0"
+                                       Text="Utility"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="UtilityValue" Grid.Column="2"
+                                       Text="08:42"
+                                       TextAlignment="Right"
+                                       Foreground="{StaticResource Brush.Muted}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border x:Name="UtilityUnderline" Grid.Row="1" Height="2"
+                                Background="Transparent" SnapsToDevicePixels="True"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="UtilityPulse" IsHitTestVisible="False"
+                        BorderThickness="2" CornerRadius="5"
+                        BorderBrush="Transparent" Opacity="0" SnapsToDevicePixels="True"/>
+            </Grid>
+
+            <!-- ==================== JADE - OFFENSIVE ("Jade Off") ==================== -->
+            <Grid Width="160" Margin="0,0,5,0" Height="34">
+                <Button x:Name="JadeOffButton"
+                        Click="JadeOffButton_Click"
+                        MouseRightButtonDown="JadeOffButton_MouseRightButtonDown"
+                        Style="{StaticResource StripButtonStyle}"
+                        Width="160" Height="34"
+                        Background="{StaticResource Brush.Running}"
+                        ToolTip="Jade Off - click to add 45 minutes (maximum 3:00:00). Right-click to clear this timer.">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="11,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="58"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="JadeOffLabel" Grid.Column="0"
+                                       Text="Jade Off"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="JadeOffValue" Grid.Column="2"
+                                       Text="1:22:10"
+                                       TextAlignment="Right"
+                                       Foreground="{StaticResource Brush.Muted}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border x:Name="JadeOffUnderline" Grid.Row="1" Height="2"
+                                Background="Transparent" SnapsToDevicePixels="True"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="JadeOffPulse" IsHitTestVisible="False"
+                        BorderThickness="2" CornerRadius="5"
+                        BorderBrush="Transparent" Opacity="0" SnapsToDevicePixels="True"/>
+            </Grid>
+
+            <!-- ==================== JADE - DEFENSIVE ("Jade Def") ==================== -->
+            <Grid Width="162" Margin="0,0,5,0" Height="34">
+                <Button x:Name="JadeDefButton"
+                        Click="JadeDefButton_Click"
+                        MouseRightButtonDown="JadeDefButton_MouseRightButtonDown"
+                        Style="{StaticResource StripButtonStyle}"
+                        Width="162" Height="34"
+                        Background="{StaticResource Brush.Idle}"
+                        ToolTip="Jade Def - click to add 45 minutes (maximum 3:00:00). Right-click to clear this timer.">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="11,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="58"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="JadeDefLabel" Grid.Column="0"
+                                       Text="Jade Def"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="JadeDefValue" Grid.Column="2"
+                                       Text="+45m"
+                                       TextAlignment="Right"
+                                       Foreground="{StaticResource Brush.Muted}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border x:Name="JadeDefUnderline" Grid.Row="1" Height="2"
+                                Background="Transparent" SnapsToDevicePixels="True"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="JadeDefPulse" IsHitTestVisible="False"
+                        BorderThickness="2" CornerRadius="5"
+                        BorderBrush="Transparent" Opacity="0" SnapsToDevicePixels="True"/>
+            </Grid>
+
+            <!-- ============================== RTTF ============================== -->
+            <Grid Width="134" Margin="0,0,6,0" Height="34">
+                <Button x:Name="RttfButton"
+                        Click="RttfButton_Click"
+                        Style="{StaticResource StripButtonStyle}"
+                        Width="134" Height="34"
+                        Background="{StaticResource Brush.Running}"
+                        ToolTip="RTTF - click to start or restart the 10:00 timer.">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="11,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="58"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="RttfLabel" Grid.Column="0"
+                                       Text="RTTF"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="RttfValue" Grid.Column="2"
+                                       Text="03:16"
+                                       TextAlignment="Right"
+                                       Foreground="{StaticResource Brush.Muted}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                        <Border x:Name="RttfUnderline" Grid.Row="1" Height="2"
+                                Background="Transparent" SnapsToDevicePixels="True"/>
+                    </Grid>
+                </Button>
+                <Border x:Name="RttfPulse" IsHitTestVisible="False"
+                        BorderThickness="2" CornerRadius="5"
+                        BorderBrush="Transparent" Opacity="0" SnapsToDevicePixels="True"/>
+            </Grid>
+
+            <!-- ========================= WINDOW CONTROLS ========================= -->
+            <Button x:Name="MinimizeButton"
+                    Style="{StaticResource StripButtonStyle}"
+                    Width="22" Height="34"
+                    Margin="0,0,4,0"
+                    Background="{StaticResource Brush.Track}"
+                    Content="–"
+                    FontSize="14"
+                    Foreground="{StaticResource Brush.Text}"
+                    ToolTip="Minimize - restore from the taskbar"
+                    Click="MinimizeButton_Click"/>
+            <Button x:Name="QuitButton"
+                    Style="{StaticResource StripButtonStyle}"
+                    Width="22" Height="34"
+                    Background="{StaticResource Brush.Track}"
+                    Content="X"
+                    FontSize="11"
+                    FontWeight="Bold"
+                    Foreground="{StaticResource Brush.Text}"
+                    ToolTip="Quit"
+                    Click="QuitButton_Click"/>
+
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="GW2Timers.csproj" />
+  <Project Path="GW2TimerCore\GW2TimerCore.csproj" />
+  <Project Path="tests\GW2Timers.Tests\GW2Timers.Tests.csproj" />
+</Solution>
