@@ -245,16 +245,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Installer.ps1
   **numeric minimum build** (`MinVersion=10.0.14393`) and nothing else.
 - It does **not** validate edition, servicing status, or ESU enrolment, and there is
   no OS-edition detection in `GW2Timers.iss` at all.
-- **Windows Server is not a tested target** for this utility, and no support policy is
-  claimed for it. Note that a numeric build floor cannot by itself distinguish a server
-  SKU from a client SKU.
-- **Clean-machine install / launch / uninstall remains UNVERIFIED.** The setup EXE has
-  never been executed. The payload was verified at the *publish* stage, not the
-  *install* stage, and in particular not on a machine without .NET installed. Do not
-  assume it works elsewhere until someone has actually run it.
+- **Windows Server has not been tested** and is not claimed to be supported or blocked.
+  Note that a numeric build floor cannot by itself distinguish a server SKU from a
+  client SKU.
 
-Also untested: non-English Windows, upgrade over a future 1.0.1, and SmartScreen /
-antivirus behaviour on another machine.
+#### Installation testing status
+
+- The maintainer **reports that the installer installed and ran successfully on a second
+  PC** (user-reported outcome; it was not observed or reproduced by an automated check).
+- **The .NET state of that second PC was not recorded.** It is therefore *not* evidence
+  that the installer works on a machine with no .NET runtime present, and no such claim
+  is made here.
+- **Uninstall has not been tested.** Removal through *Apps & features* or the Start Menu
+  entry has never been exercised.
+- **Upgrade has not been tested** - there is no previous version to upgrade from yet.
+- Not every compatibility case has been exercised. Still untested: non-English
+  Windows, Windows Server, ARM-only machines, and upgrade over a future 1.0.1.
 
 ### Installing and uninstalling
 
@@ -297,8 +303,9 @@ may not hold in every situation:**
 
 No claim is made that every gameplay edge case has been exercised.
 
-For the **installer** specifically, see "Platform compatibility" above - in particular,
-clean-machine install / launch / uninstall is still unverified.
+For the **installer** specifically, see "Platform compatibility" above. In short: the
+second-PC install is user-reported, while uninstall, upgrade, machines with no .NET
+runtime, and the remaining compatibility cases are untested.
 
 ## Still to decide / not yet built
 

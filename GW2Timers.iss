@@ -28,9 +28,15 @@
 ;    It does not validate edition, servicing status, or any extended-update
 ;    enrolment, and there is no OS-edition detection anywhere in this file.
 ;
-;    Windows Server is not a tested target for this utility and no support policy
-;    is claimed for it. Note that a numeric build floor cannot by itself
-;    distinguish a server SKU from a client SKU.
+;    Windows Server has NOT been tested and is not claimed to be supported or
+;    blocked. Note that a numeric build floor cannot by itself distinguish a server
+;    SKU from a client SKU.
+;
+;  Installation testing status
+;    The maintainer reports that this installer installed and ran successfully on a
+;    second PC. That is a user-reported outcome. The .NET state of that machine was
+;    not recorded, so this is NOT evidence that the package works on a machine with
+;    no .NET runtime. Uninstall and upgrade have not been tested.
 ; ============================================================================
 
 #ifndef MyAppVersion
