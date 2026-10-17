@@ -11,6 +11,12 @@
 bin/
 obj/
 
+# Installer build artifacts: published staging payloads and generated setup EXEs.
+# The installer SOURCE (GW2Timers.iss) and build script (Build-Installer.ps1) are
+# deliberately NOT ignored - they are meant to be committed.
+artifacts/
+/GW2Timers-Setup-*-win-x64.exe
+
 # Publish output and executables
 *.exe
 *.dll
@@ -18,8 +24,10 @@ obj/
 *.zip
 *.nupkg
 
-# Installer scripts and installer output (not part of this repository)
+# Installer scripts and installer output. This project's own installer script is
+# tracked, so the blanket rule below is immediately negated for it.
 *.iss
+!/GW2Timers.iss
 
 # Local logs and editor/backup droppings
 *.log
