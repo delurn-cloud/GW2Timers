@@ -83,6 +83,10 @@ MinVersion=10.0.14393
 OutputDir=.
 OutputBaseFilename=GW2Timers-Setup-{#MyAppVersion}-win-x64
 
+; Same icon as the application, so the setup EXE does not show Inno Setup's
+; default. Shortcuts and the uninstall entry inherit it from GW2Timers.exe.
+SetupIconFile=Assets\GW2Timers.ico
+
 ; Working uninstall entry.
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}

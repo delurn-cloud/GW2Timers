@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Embeds the icon in GW2Timers.exe: Explorer, taskbar, Alt-Tab, shortcuts
+         and the uninstall entry all take it from there. -->
+    <ApplicationIcon>Assets\GW2Timers.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
