@@ -36,7 +36,8 @@
 ;    The maintainer reports that this installer installed and ran successfully on a
 ;    second PC. That is a user-reported outcome. The .NET state of that machine was
 ;    not recorded, so this is NOT evidence that the package works on a machine with
-;    no .NET runtime. Uninstall and upgrade have not been tested.
+;    no .NET runtime. Silent install/uninstall was tested on the maintainer PC on
+;    2026-12-30 (see README); upgrade has not been tested.
 ; ============================================================================
 
 #ifndef MyAppVersion

@@ -256,8 +256,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Installer.ps1
 - **The .NET state of that second PC was not recorded.** It is therefore *not* evidence
   that the installer works on a machine with no .NET runtime present, and no such claim
   is made here.
-- **Uninstall has not been tested.** Removal through *Apps & features* or the Start Menu
-  entry has never been exercised.
+- **Uninstall has been tested** (2026-12-30) via a silent install, launch, then
+  silent uninstall cycle on the maintainer PC: the uninstaller removed the app
+  folder, Start Menu shortcut and uninstall registry entry, and a fresh silent
+  reinstall afterwards succeeded. The interactive wizard clicks themselves were
+  not exercised - only the silent path was.
 - **Upgrade has not been tested** - there is no previous version to upgrade from yet.
 - Not every compatibility case has been exercised. Still untested: non-English
   Windows, Windows Server, ARM-only machines, and upgrade over a future 1.0.1.
@@ -304,8 +307,9 @@ may not hold in every situation:**
 No claim is made that every gameplay edge case has been exercised.
 
 For the **installer** specifically, see "Platform compatibility" above. In short: the
-second-PC install is user-reported, while uninstall, upgrade, machines with no .NET
-runtime, and the remaining compatibility cases are untested.
+second-PC install is user-reported, silent install/uninstall has been tested on the
+maintainer PC, while upgrade, machines with no .NET runtime, and the remaining
+compatibility cases are untested.
 
 ## Still to decide / not yet built
 
@@ -314,7 +318,7 @@ runtime, and the remaining compatibility cases are untested.
   the three existing apps, which each use their own name).
 - Window-position persistence across restarts (position is currently remembered only
   within a session).
-- Code signing of the installer, and a GitHub release.
+- Code signing of the installer.
 
 ## License
 
